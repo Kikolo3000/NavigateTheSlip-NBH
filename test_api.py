@@ -21,9 +21,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), 'backend'))
 
 # Mock environment variables for testing
 TEST_ENV_VARS = {
-    'GEMINI_API_KEY': 'test_gemini_key_123',
-    'SUPABASE_URL': 'https://test.supabase.co',
-    'SUPABASE_KEY': 'test_supabase_key_123'
+    'GEMINI_API_KEY': 'test_gemini_key_123'
 }
 
 @pytest.fixture(autouse=True)
@@ -95,78 +93,7 @@ class MockGeminiAPI:
         else:
             return MagicMock(text="A simple scientific illustration")
 
-class MockSupabaseClient:
-    """Mock class for Supabase database operations"""
-    
-    def __init__(self):
-        self.sessions = {}
-        self.images = {}
-    
-    def table(self, table_name):
-        return MockSupabaseTable(self, table_name)
-
-class MockSupabaseTable:
-    """Mock class for Supabase table operations"""
-    
-    def __init__(self, client, table_name):
-        self.client = client
-        self.table_name = table_name
-    
-    def insert(self, data):
-        if self.table_name == "game_sessions":
-            session_id = data.get('id', 'test-session-123')
-            self.client.sessions[session_id] = data
-            return MagicMock(data=[{**data, 'id': session_id}])
-        elif self.table_name == "game_images":
-            image_id = len(self.client.images) + 1
-            data['id'] = image_id
-            self.client.images[image_id] = data
-            return MagicMock(data=[data])
-        return MagicMock(data=[data])
-    
-    def select(self, fields="*"):
-        return MockSupabaseSelect(self.client, self.table_name)
-    
-    def update(self, data):
-        return MockSupabaseUpdate(self.client, self.table_name, data)
-
-class MockSupabaseSelect:
-    """Mock class for Supabase select operations"""
-    
-    def __init__(self, client, table_name):
-        self.client = client
-        self.table_name = table_name
-    
-    def eq(self, field, value):
-        if self.table_name == "game_sessions":
-            session = self.client.sessions.get(value)
-            return MagicMock(data=[session] if session else [])
-        elif self.table_name == "game_images":
-            # Return mock images for the session
-            return MagicMock(data=[
-                {
-                    'id': 1,
-                    'session_id': value,
-                    'player_number': 1,
-                    'image_data': 'mock_base64_image_data',
-                    'is_spy': False
-                }
-            ])
-        return MagicMock(data=[])
-
-class MockSupabaseUpdate:
-    """Mock class for Supabase update operations"""
-    
-    def __init__(self, client, table_name, data):
-        self.client = client
-        self.table_name = table_name
-        self.data = data
-    
-    def eq(self, field, value):
-        if self.table_name == "game_sessions" and value in self.client.sessions:
-            self.client.sessions[value].update(self.data)
-            return MagicMock(data=[self.client.sessions[value]])
-        return MagicMock(data=[])
+## Removed Supabase mock classes – persistence layer not active in current codebase
 
 # Test fixtures for FastAPI app
 @pytest.fixture
@@ -235,11 +162,9 @@ class TestGameFlow:
     """Test the complete game flow"""
     
     @patch('google.generativeai.GenerativeModel')
-    @patch('supabase.create_client')
-    def test_start_game(self, mock_supabase, mock_gemini, client):
+    def test_start_game(self, mock_gemini, client):
         """Test starting a new game"""
         # Setup mocks
-        mock_supabase.return_value = MockSupabaseClient()
         mock_gemini.return_value = MockGeminiAPI()
         
         response = client.post("/api/game/start")
@@ -250,11 +175,9 @@ class TestGameFlow:
         assert data["status"] == "started"
     
     @patch('google.generativeai.GenerativeModel')
-    @patch('supabase.create_client')
-    def test_submit_topic(self, mock_supabase, mock_gemini, client):
+    def test_submit_topic(self, mock_gemini, client):
         """Test submitting a topic"""
         # Setup mocks
-        mock_supabase.return_value = MockSupabaseClient()
         mock_gemini.return_value = MockGeminiAPI()
         
         # First start a game
@@ -314,38 +237,17 @@ class TestMockServices:
         )
         assert "laboratory" in spy_response.text.lower() or "beaker" in spy_response.text.lower()
     
-    def test_mock_supabase_client(self):
-        """Test the mock Supabase client"""
-        client = MockSupabaseClient()
-        
-        # Test inserting a session
-        session_data = {
-            "id": "test-session-456",
-            "topic": "Test topic",
-            "current_room": 1
-        }
-        
-        result = client.table("game_sessions").insert(session_data)
-        assert result.data[0]["id"] == "test-session-456"
-        
-        # Test selecting the session
-        select_result = client.table("game_sessions").select().eq("id", "test-session-456")
-        assert len(select_result.data) == 1
-        assert select_result.data[0]["topic"] == "Test topic"
+    # Removed Supabase mock client test
 
 # Integration tests that simulate real game scenarios
 class TestGameScenarios:
     """Test complete game scenarios"""
     
     @patch('google.generativeai.GenerativeModel')
-    @patch('supabase.create_client')
-    def test_full_game_room_1(self, mock_supabase, mock_gemini, client):
+    def test_full_game_room_1(self, mock_gemini, client):
         """Test a complete Room 1 scenario (4 players)"""
         # Setup mocks
-        supabase_client = MockSupabaseClient()
         gemini_api = MockGeminiAPI()
-        
-        mock_supabase.return_value = supabase_client
         mock_gemini.return_value = gemini_api
         
         # 1. Start game

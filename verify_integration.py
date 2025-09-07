@@ -166,10 +166,7 @@ class IntegrationVerifier:
                 else:
                     self.warnings.append("⚠️  GEMINI_API_KEY may not be configured")
                     
-                if 'SUPABASE_URL' in env_content and 'your_' not in env_content:
-                    self.successes.append("✅ SUPABASE_URL appears to be configured")
-                else:
-                    self.warnings.append("⚠️  SUPABASE_URL may not be configured")
+                # Supabase no longer required – removed check
         else:
             self.warnings.append("⚠️  No .env file found - copy .env.example to .env and configure")
     
@@ -199,7 +196,6 @@ class IntegrationVerifier:
                     'fastapi',
                     'uvicorn',
                     'google',  # For Gemini
-                    'supabase',
                     'pydantic',
                     'python-dotenv'
                 ]

@@ -9,12 +9,12 @@ from pydantic import BaseSettings, Field
 import logging
 
 class Settings(BaseSettings):
-    """Application settings loaded from environment variables"""
+    """Application settings loaded from environment variables.
+    Supabase settings removed; game currently uses in-memory storage.
+    """
     
     # API Configuration
     gemini_api_key: str = Field(..., env='GEMINI_API_KEY')
-    supabase_url: str = Field(..., env='SUPABASE_URL')
-    supabase_key: str = Field(..., env='SUPABASE_KEY')
     
     # Application Configuration
     debug: bool = Field(default=False, env='DEBUG')
@@ -28,10 +28,7 @@ class Settings(BaseSettings):
     max_api_requests_per_day: int = Field(default=100, env='MAX_API_REQUESTS_PER_DAY')
     rate_limit_time_window: int = Field(default=86400, env='RATE_LIMIT_TIME_WINDOW')  # 24 hours
     
-    # Database Configuration
-    db_pool_size: int = Field(default=10, env='DB_POOL_SIZE')
-    db_max_overflow: int = Field(default=20, env='DB_MAX_OVERFLOW')
-    db_pool_timeout: int = Field(default=30, env='DB_POOL_TIMEOUT')
+    # Legacy DB settings removed (Supabase). Placeholder kept for future persistence layer.
     
     # Session Configuration
     session_cleanup_hours: int = Field(default=24, env='SESSION_CLEANUP_HOURS')
@@ -137,19 +134,9 @@ class Settings(BaseSettings):
         return not self.debug
     
     def validate_required_keys(self) -> bool:
-        """Validate that all required API keys are present"""
-        missing_keys = []
-        
+        """Validate required API keys (currently only Gemini)."""
         if not self.gemini_api_key:
-            missing_keys.append("GEMINI_API_KEY")
-        if not self.supabase_url:
-            missing_keys.append("SUPABASE_URL")
-        if not self.supabase_key:
-            missing_keys.append("SUPABASE_KEY")
-        
-        if missing_keys:
-            raise ValueError(f"Missing required environment variables: {', '.join(missing_keys)}")
-        
+            raise ValueError("Missing required environment variable: GEMINI_API_KEY")
         return True
 
 # Create global settings instance

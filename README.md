@@ -55,8 +55,6 @@ run_local.bat
    Create a `.env` file in the project root:
    ```env
    GEMINI_API_KEY=your_actual_gemini_api_key
-   SUPABASE_URL=your_supabase_project_url
-   SUPABASE_KEY=your_supabase_anon_key
    ```
 
 3. **Start the Backend**
@@ -75,8 +73,6 @@ run_local.bat
 | Variable | Description | Where to Get It |
 |----------|-------------|-----------------|
 | `GEMINI_API_KEY` | Google AI Gemini API key | [Google AI Studio](https://aistudio.google.com/app/apikey) |
-| `SUPABASE_URL` | Supabase project URL | [Supabase Dashboard](https://supabase.com/dashboard) |
-| `SUPABASE_KEY` | Supabase anonymous key | Supabase Dashboard → Settings → API |
 
 ### Getting API Keys
 
@@ -86,43 +82,11 @@ run_local.bat
 3. Click "Create API Key"
 4. Copy the generated key to your `.env` file
 
-#### Supabase Setup
-1. Go to [Supabase](https://supabase.com) and create an account
-2. Create a new project
-3. Go to Settings → API
-4. Copy the "URL" and "anon/public" key to your `.env` file
-5. Run the database schema (see Database Setup below)
+#### (Optional) Future Persistence
+Currently the game uses in-memory session storage. A future version may document adding a database layer.
 
-### Database Setup
-
-The game requires these PostgreSQL tables in your Supabase database:
-
-```sql
--- Create game sessions table
-CREATE TABLE game_sessions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    topic TEXT,
-    current_room INTEGER DEFAULT 1,
-    spy_position INTEGER,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
--- Create game images table
-CREATE TABLE game_images (
-    id SERIAL PRIMARY KEY,
-    session_id UUID REFERENCES game_sessions(id),
-    player_number INTEGER,
-    image_data TEXT, -- Base64 encoded image or URL
-    is_spy BOOLEAN,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
--- Add indexes for better performance
-CREATE INDEX idx_game_images_session_id ON game_images(session_id);
-CREATE INDEX idx_game_sessions_created_at ON game_sessions(created_at);
-```
-
-Run these queries in your Supabase SQL editor (Database → SQL Editor).
+### Data Storage
+Sessions and generated images are stored in memory for this open-source release (no external DB required). Restarting the server clears active sessions.
 
 ## 🧪 Testing
 
@@ -145,7 +109,7 @@ python -m pytest test_api.py::TestGameFlow -v
 ### Test Features
 
 - **Mock Gemini API**: Tests don't require actual API keys
-- **Mock Supabase**: Database operations are mocked for offline testing
+- **Lightweight**: No external database dependency; purely in-memory state
 - **Complete Game Flow**: Tests the entire game sequence
 - **Error Handling**: Tests various failure scenarios
 - **Performance Tests**: Concurrent request handling
@@ -238,11 +202,8 @@ uvicorn main:app --port 8001
 3. **Check Network**: Verify internet connection
 4. **Check Logs**: Look at console output for error messages
 
-#### Database connection issues
-1. **Check Supabase URL**: Should start with `https://` and end with `.supabase.co`
-2. **Check API Key**: Use the "anon/public" key, not the service key
-3. **Run SQL Schema**: Make sure the database tables exist
-4. **Check Permissions**: Ensure RLS policies allow operations (or disable RLS for testing)
+#### Session persistence issues
+State resets after restart because no database layer is enabled. Implement a persistence backend if you need durability.
 
 ### Debug Mode
 
@@ -298,7 +259,6 @@ PYTHONPATH=. uvicorn main:app --log-level debug --reload
 - `fastapi` - Web framework
 - `uvicorn` - ASGI server
 - `python-dotenv` - Environment variable loading
-- `supabase` - Database client
 - `google-generativeai` - AI image generation
 - `pytest` - Testing framework
 

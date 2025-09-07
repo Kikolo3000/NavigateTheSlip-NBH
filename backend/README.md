@@ -122,6 +122,9 @@ Optional:
 - `DEBUG` - Debug mode (default: True)
 - `FRONTEND_URL` - Frontend URL for CORS
 
+Removed:
+- Supabase variables; this open-source edition uses in-memory storage only.
+
 ## Development
 
 ### Testing with curl
