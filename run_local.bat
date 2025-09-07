@@ -15,17 +15,24 @@ set "USE_VENV=0"
 set "RELOAD=1"
 set "DEBUG_ENV=0"
 
-REM Argument parsing (simple FOR loop)
-if not "%*"=="" (
-    for %%A in (%*) do (
-        set "ARG=%%~A"
-        if /I "!ARG!"=="--install" set "DO_INSTALL=1"
-        if /I "!ARG!"=="--venv" set "USE_VENV=1"
-        if /I "!ARG!"=="--no-reload" set "RELOAD=0"
-        if /I "!ARG!"=="--debug-env" set "DEBUG_ENV=1"
-        if /I "!ARG:~0,7!"=="--port=" set "PORT=!ARG:~7!"
-    )
+REM Argument parsing (shift loop)
+:parse_args
+if "%~1"=="" goto args_done
+set "ARG=%~1"
+if /I "%ARG%"=="--install"   (set DO_INSTALL=1 & shift & goto parse_args)
+if /I "%ARG%"=="--venv"      (set USE_VENV=1 & shift & goto parse_args)
+if /I "%ARG%"=="--no-reload" (set RELOAD=0 & shift & goto parse_args)
+if /I "%ARG%"=="--debug-env" (set DEBUG_ENV=1 & shift & goto parse_args)
+REM Port flag
+set "PFX=%ARG:~0,7%"
+if /I "%PFX%"=="--port=" (
+    set "PORT=%ARG:~7%"
+    shift
+    goto parse_args
 )
+shift
+goto parse_args
+:args_done
 
 REM ----------------------------
 REM Pre-flight checks
@@ -56,23 +63,23 @@ if not exist .env (
 )
 
 set "GEMINI_API_KEY="
-for /f "usebackq tokens=1,* delims==" %%K in (".env") do (
+for /f "usebackq eol=# tokens=1,* delims==" %%K in (".env") do (
     if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L"
 )
-REM Strip optional surrounding quotes
-if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~0,1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~1!"
-if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~-1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~0,-1!"
+REM Strip quotes
+if defined GEMINI_API_KEY if "%GEMINI_API_KEY:~0,1%"=="\"" set "GEMINI_API_KEY=%GEMINI_API_KEY:~1%"
+if defined GEMINI_API_KEY if "%GEMINI_API_KEY:~-1%"=="\"" set "GEMINI_API_KEY=%GEMINI_API_KEY:~0,-1%"
 
 if not defined GEMINI_API_KEY (
     echo [WARN ] GEMINI_API_KEY not set. AI generation will fallback.
-) else if /I "!GEMINI_API_KEY:~0,5!"=="your_" (
+) else if /I "%GEMINI_API_KEY:~0,5%"=="your_" (
     echo [WARN ] GEMINI_API_KEY placeholder detected - set a real key for full features.
 ) else (
     echo [INFO ] GEMINI_API_KEY detected.
 )
-if !DEBUG_ENV!==1 if defined GEMINI_API_KEY (
-    set "_MASKED=!GEMINI_API_KEY:~0,8!********"
-    echo [DEBUG] GEMINI_API_KEY (masked): !_MASKED!
+if %DEBUG_ENV%==1 if defined GEMINI_API_KEY (
+    set "_MASKED=%GEMINI_API_KEY:~0,8%********"
+    echo [DEBUG] GEMINI_API_KEY (masked): %_MASKED%
 )
 
 REM ----------------------------
