@@ -17,11 +17,12 @@ set "USE_VENV=0"
 set "RELOAD=1"
 set "DEBUG_ENV=0"
 for %%A in (%*) do (
-    if /I "%%~A"=="--install" set "DO_INSTALL=1"
-    if /I "%%~A"=="--venv" set "USE_VENV=1"
-    if /I "%%~A"=="--no-reload" set "RELOAD=0"
-    if /I "%%~A"=="--debug-env" set "DEBUG_ENV=1"
-    echo %%~A | findstr /I /B /C:"--port=" >nul 2>&1 && for /f "tokens=2 delims==" %%P in ("%%~A") do set "PORT=%%P"
+    set "ARG=%%~A"
+    if /I "!ARG!"=="--install" set "DO_INSTALL=1"
+    if /I "!ARG!"=="--venv" set "USE_VENV=1"
+    if /I "!ARG!"=="--no-reload" set "RELOAD=0"
+    if /I "!ARG!"=="--debug-env" set "DEBUG_ENV=1"
+    if /I "!ARG:~0,7!"=="--port=" set "PORT=!ARG:~7!"
 )
 
 REM ----------------------------
