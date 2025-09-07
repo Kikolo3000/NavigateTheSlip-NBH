@@ -83,12 +83,8 @@ if %DO_INSTALL%==1 (
 )
 
 REM Quick import check (silent) to catch missing deps early
-python - <<EOF >nul 2>&1
-try:
- import fastapi, uvicorn, google.genai  # type: ignore
-except Exception as e:
- import sys; sys.exit(1)
-EOF
+python -c "import importlib,sys;mods=['fastapi','uvicorn','google.genai'];
+[importlib.import_module(m) for m in mods]" >nul 2>&1
 if errorlevel 1 (
     echo [ERROR] Required dependencies missing. Re-run with --install
     exit /b 1
