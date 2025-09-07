@@ -59,13 +59,13 @@ REM Robust parse: ignore comments and blank lines, take last occurrence
 for /f "usebackq delims=" %%L in (".env") do (
     set "LINE=%%L"
     if defined LINE if not "!LINE:~0,1!"=="#" (
-         for /f "tokens=1* delims==" %%K in ("!LINE!") do (
-                if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L" & set "GEMINI_API_KEY=%%L" & set "GEMINI_API_KEY=%%L"
+      for /f "tokens=1* delims==" %%K in ("!LINE!") do (
+          if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L"
          )
     )
 )
 REM Extract value (strip key= prefix if still present)
-if defined GEMINI_API_KEY if /I "!GEMINI_API_KEY:~0,14!"=="GEMINI_API_KEY" set "GEMINI_API_KEY=!GEMINI_API_KEY:~15!"
+if defined GEMINI_API_KEY if /I "!GEMINI_API_KEY:~0,15!"=="GEMINI_API_KEY=" set "GEMINI_API_KEY=!GEMINI_API_KEY:~15!"
 
 REM Trim surrounding quotes if user added them
 if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~0,1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~1!"
