@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Navigate the Slip</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Introduction Screen -->
+    <div id="intro-screen" class="screen active">
+        <div class="container">
+            <div class="story-text intro-story">
+                <p class="fade-paragraph"><span>In a top-secret research facility, scientists have developed <strong>Concentrated Potassium Flux Generators</strong> - devices that harness the quantum properties of potassium ions to create <strong>"time slip" fields</strong> where past, present, and future overlap.</span></p>
+                <p class="fade-paragraph"><span>The technology originated from studying preserved ancient banana seeds.</span></p>
+                <p class="fade-paragraph"><span><strong>Corporate spies</strong> infiltrated to steal <strong>The Primordial Seed</strong> - the last remaining ancient banana seed from <strong>65 million years ago</strong> that powers the entire facility's temporal field.</span></p>
+                <p class="fade-paragraph"><span>Scientists communicate through <strong>visual patterns</strong> learned throughout the investigation, that the spies don't fully understand.</span></p>
+                <p class="fade-paragraph"><span><strong>They need your help to...</strong></span></p>
+            </div>
+            <button id="begin-btn" class="btn-primary fade-in-button intro-next-btn">Next</button>
+        </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen" class="screen">
+        <div class="container">
+            <h1 class="title-main sci-title fade-in-title">Navigate the Slip</h1>
+            <div class="menu-options single">
+                <button id="start-game-btn" class="btn-primary fade-in-title-btn">Start Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Area -->
+    <div id="game-screen" class="screen">
+        <div class="container">
+            <div class="game-header">
+                <h2>Slip Analysis Protocol</h2>
+                <div class="status-display">
+                    <div class="session-info">
+                        <span>Session: <span id="session-id">--</span></span>
+                        <span>Status: <span id="game-status">Initializing</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Topic Input Phase -->
+            <div id="topic-phase" class="game-phase">
+                <div class="phase-header">
+                    <h3>Slip Environment Configuration</h3>
+                    <p>Enter a topic to define the mental landscape of the Slip you're about to navigate:</p>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="topic-input" placeholder="e.g., ancient forests, space exploration, underwater cities..." maxlength="100">
+                    <button id="submit-topic-btn" class="btn-primary">Initialize Slip</button>
+                </div>
+                <div class="topic-examples">
+                    <p>Example topics: cyberpunk cities, medieval kingdoms, alien worlds, deep ocean, mountain landscapes</p>
+                </div>
+            </div>
+
+            <!-- Loading Phase -->
+            <div id="loading-phase" class="game-phase hidden">
+                <div class="loading-container">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">
+                        <h3>Connecting to Slip Network...</h3>
+                        <p id="loading-message">Establishing neural link...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image Display Phase -->
+            <div id="image-phase" class="game-phase hidden">
+                <div class="phase-header">
+                    <h3 id="room-title">Room</h3>
+                    <p id="topic-reminder" class="current-topic hidden"></p>
+                    <p id="chain-reminder" class="chain-reminder hidden">Each participant (including the spy) sees all prior drawings before creating the next.</p>
+                </div>
+                <div id="image-grid" class="image-grid">
+                    <!-- Images will be populated dynamically -->
+                </div>
+                <div class="selection-info">
+                    <p id="reveal-progress">Preparing illustration sequence...</p>
+                    <p id="final-selection-hint" class="hidden">All illustrations revealed. Identify the spy.</p>
+                </div>
+            </div>
+
+            <!-- Result Phase -->
+            <div id="result-phase" class="game-phase hidden">
+                <div class="result-container">
+                    <div id="success-result" class="result-content hidden">
+                        <div class="result-icon success">✓</div>
+                        <h3 id="success-heading">Spy Identified</h3>
+                        <p id="success-message">You correctly exposed the corporate spy. The scientific channel remains uncompromised.</p>
+                    </div>
+                    <div id="failure-result" class="result-content hidden">
+                        <div class="result-icon failure">✗</div>
+                        <h3>Mission Failed</h3>
+                        <p>Incorrect identification. The spy evaded detection and the room is compromised.</p>
+                        <p class="failure-detail">The spy's illustration was: <span id="correct-answer"></span></p>
+                    </div>
+                    <div id="next-room-hint" class="hidden progressing-note"></div>
+                    <button id="play-again-btn" class="btn-primary">Continue</button>
+                    <button id="return-title-btn" class="btn-secondary">Exit to Title</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Screen -->
+    <div id="victory-screen" class="screen">
+        <div class="container">
+            <h1 class="title-main">Mission Accomplished</h1>
+            <div class="victory-content">
+                <div class="victory-icon">🏆</div>
+                <h2>All Rooms Secured</h2>
+                <p>You identified every spy across all laboratory rooms. The Primordial Seed remains protected and temporal stability is restored.</p>
+                <p class="stats">Spies Exposed: <span id="echoes-defeated">3</span></p>
+                <p class="message">Your pattern recognition preserved the time slip research program.</p>
+            </div>
+            <button id="continue-mission-btn" class="btn-primary">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="rules-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Security Protocol</h2>
+                <span class="close-btn">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="rules-section">
+                    <h3>Mission Objective</h3>
+                    <p>Find the spy's illustration in each room before they steal the Primordial Seed.</p>
+                </div>
+
+                <div class="rules-section">
+                    <h3>How to Play</h3>
+                    <ul>
+                        <li>Enter a secret topic: few words that evoke a concept or scene - only legitimate scientists will know it</li>
+                        <li>Each participant creates an illustration based on what they've seen</li>
+                        <li>The spy doesn't know the topic and must blend in by guessing – BUT every participant sees all previous drawings, so the spy gains context each time an image appears. Order is important.</li>
+                        <li>Your task is to identify which illustration was made by the infiltrator</li>
+                        <li>Choose correctly to advance, choose wrong and the timeline collapses</li>
+                    </ul>
+                </div>
+                <div class="rules-section">
+                    <h3>Recommendations:</h3>
+                    <ul>
+
+                        <li>The secret topic is crucial: if it is too broad, almost any image may fit; if it is too specific, the spy could easily guess it by examining a single image.</li>
+                        <li>Real players show specific knowledge through subtle details. But they have to walk a tightrope: prove knowledge without feeding the spy</li>
+                        <li>Too vague could be a spy... but too obvious might be a spy who figured it out and is overcompensating!</li>
+                    </ul>
+                </div>
+
+                <div class="rules-section">
+                    <h3>Progression</h3>
+                    <ul>
+                        <li>Room 1: 4 players (3 vs 1 spy)</li>
+                        <li>Room 2: 5 players (4 vs 1 spy)</li>
+                        <li>Room 3: 6 players (5 vs 1 spy)</li>
+                    </ul>
+                    <p>Clear all three rooms to save the facility. One mistake ends everything.</p>
+                </div>
+                <div class="modal-footer">
+                    <button id="close-rules-btn" class="btn-secondary">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/game.js"></script>
+    <!-- Audio Elements -->
+    <audio id="bg-audio" src="/static/audio/white_noise.mp3" preload="auto" loop></audio>
+    <audio id="blast-audio" src="/static/audio/blast.mp3" preload="auto"></audio>
+</body>
+</html>
