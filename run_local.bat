@@ -97,11 +97,11 @@ if not exist backend\main.py (
 REM ----------------------------
 REM Launch server
 REM ----------------------------
-set "UVICORN_CMD=python -m uvicorn backend.main:app --host 0.0.0.0 --port %PORT%"
-if %RELOAD%==1 set "UVICORN_CMD=!UVICORN_CMD! --reload"
+set "UVICORN_CMD=python -m uvicorn backend.main:app --host 0.0.0.0 --port !PORT!"
+if !RELOAD!==1 set "UVICORN_CMD=!UVICORN_CMD! --reload"
 
-echo [INFO ] Starting server on http://localhost:%PORT%  (Ctrl+C to stop)
-echo [INFO ] Reload=%RELOAD%  Install=%DO_INSTALL%  Venv=%USE_VENV%
+echo [INFO ] Starting server on http://localhost:!PORT!  (Ctrl+C to stop)
+echo [INFO ] Reload=!RELOAD!  Install=!DO_INSTALL!  Venv=!USE_VENV!
 echo.
 %UVICORN_CMD%
 set EXIT_CODE=%ERRORLEVEL%
@@ -112,10 +112,10 @@ if not %EXIT_CODE%==0 (
     echo         Common causes:
     echo          * Invalid or missing GEMINI_API_KEY (non-fatal, should not crash)
     echo          * Syntax error introduced in backend code
-    echo          * Port %PORT% already in use
+    echo          * Port !PORT! already in use
     echo.
     echo Tips:
-    echo   run_local.bat --install --port=%PORT%
+    echo   run_local.bat --install --port=!PORT!
     echo   run_local.bat --port=8001
 )
 
