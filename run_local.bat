@@ -12,22 +12,15 @@ echo ========================================
 echo   Navigate the Slip - Local Setup
 echo ========================================
 
-REM Check if we're in the correct directory
-if not exist "specs.md" (
-    echo Error: Please run this script from the project root directory
-    echo Expected files/directories: specs.md, backend\, frontend\
-    pause
-    exit /b 1
-)
-
+REM Basic location check (backend + frontend must exist)
 if not exist "backend" (
-    echo Error: backend directory not found
+    echo Error: backend directory not found (run from project root)
     pause
     exit /b 1
 )
 
 if not exist "frontend" (
-    echo Error: frontend directory not found
+    echo Error: frontend directory not found (run from project root)
     pause
     exit /b 1
 )
@@ -57,105 +50,36 @@ if not exist .env (
     (
         echo # Navigate the Slip Environment Variables
         echo GEMINI_API_KEY=your_gemini_api_key_here
-        echo SUPABASE_URL=your_supabase_url_here
-        echo SUPABASE_KEY=your_supabase_key_here
     ) > .env
     echo Please edit .env and re-run.
     pause & exit /b 1
 )
 
-set "VALIDATION_TRY=0"
-:validate_env
-set /a VALIDATION_TRY+=1
-set "ENV_CHECK="
-for /f "usebackq delims=" %%R in (`python -c "import os,sys;\ntry:\n import dotenv\n from dotenv import load_dotenv, dotenv_values\n load_dotenv()\n vals=dotenv_values()\nexcept Exception as e:\n print('PY_ERR:'+str(e)); sys.exit(0)\nreq=['GEMINI_API_KEY','SUPABASE_URL','SUPABASE_KEY']\nmissing=[k for k in req if not vals.get(k) or str(vals.get(k)).startswith('your_')]\nprint('OK' if not missing else 'MISSING:'+','.join(missing))" 2^>nul`) do set "ENV_CHECK=%%R"
-
-if not defined ENV_CHECK (
-    if %VALIDATION_TRY% LSS 2 (
-        echo python-dotenv not present yet - installing minimal dependency...
-        pip show python-dotenv >nul 2>&1 || pip install python-dotenv >nul 2>&1
-        goto validate_env
-    ) else (
-        echo Warning: Could not run Python validator. Falling back to simple parser.
-        set "ENV_CHECK=FALLBACK"
-    )
-)
-
-if "%ENV_CHECK:~0,6%"=="PY_ERR" (
-    if %VALIDATION_TRY% LSS 2 (
-        echo Encountered python error: %ENV_CHECK%
-        echo Attempting python-dotenv install...
-        pip install python-dotenv >nul 2>&1
-        goto validate_env
-    ) else (
-        echo Warning: Python validation error persisted: %ENV_CHECK%
-        set "ENV_CHECK=FALLBACK"
-    )
-)
-
-if /I "%ENV_CHECK%"=="FALLBACK" (
-    REM Very simple fallback: search lines for required keys and ensure value not placeholder
-    for %%K in (GEMINI_API_KEY SUPABASE_URL SUPABASE_KEY) do (
-        set "FOUND_%%K="
-    )
-    for /f "usebackq tokens=* delims=" %%L in (".env") do (
-        set "L=%%L"
-        if defined L if not "!L:~0,1!"=="#" (
-            for %%K in (GEMINI_API_KEY SUPABASE_URL SUPABASE_KEY) do (
-                echo !L! | findstr /b /c:"%%K=" >nul && (
-                    for /f "tokens=1* delims==" %%A in ("!L!") do if not "%%B"=="" if /I not "%%B:~0,5!"=="your_" set "FOUND_%%K=1"
-                )
-            )
-        )
-    )
-    set "MISSING_LIST="
-    for %%K in (GEMINI_API_KEY SUPABASE_URL SUPABASE_KEY) do if not defined FOUND_%%K set "MISSING_LIST=!MISSING_LIST! %%K"
-    if defined MISSING_LIST (
-        echo Error: Missing required variables:%MISSING_LIST%
-        pause & exit /b 1
-    ) else (
-        echo All required environment variables are set (fallback parser)
-        if %DEBUG_MODE%==1 for %%V in (GEMINI_API_KEY SUPABASE_URL SUPABASE_KEY) do call :previewVar %%V
-    )
-    goto after_env_validation
-)
-
-if /I "%ENV_CHECK:~0,7%"=="MISSING:" (
-    echo Error: Missing required variables: %ENV_CHECK:~8%
-    if %DEBUG_MODE%==1 (
-        echo --- .env contents (non-comment) ---
-        for /f "usebackq tokens=* delims=" %%L in (".env") do if not "%%~L"=="" if not "%%~L"=="#" if /I not "%%~L:~0,1%%"=="#" echo %%L | findstr /v /r /c:"^#"
-        echo ------------------------------------
-    )
-    echo Please update your .env file with the correct values
+REM Simple GEMINI_API_KEY validation
+set "GEMINI_API_KEY="
+for /f "usebackq tokens=1* delims==" %%A in (".env") do if /I "%%A"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%B"
+if not defined GEMINI_API_KEY (
+    echo Error: GEMINI_API_KEY not set in .env
     pause & exit /b 1
-) else (
-    echo All required environment variables are set
-    if %DEBUG_MODE%==1 (
-        echo ENV_CHECK=%ENV_CHECK%
-        echo Showing previews:
-        for %%V in (GEMINI_API_KEY SUPABASE_URL SUPABASE_KEY) do call :previewVar %%V
-    )
 )
-
-:after_env_validation
+if /I "%GEMINI_API_KEY:~0,5%"=="your_" (
+    echo Error: GEMINI_API_KEY is still a placeholder value
+    pause & exit /b 1
+)
+echo GEMINI_API_KEY detected.
 
 REM Check if backend requirements file exists
 if not exist "backend\requirements.txt" (
     echo Creating backend\requirements.txt...
     (
-        echo fastapi==0.104.1
-        echo uvicorn[standard]==0.24.0
-        echo python-dotenv==1.0.0
-        echo supabase==2.0.2
-        echo google-generativeai==0.3.2
-        echo python-multipart==0.0.6
-        echo pydantic==2.5.0
-        echo httpx==0.25.2
-        echo pytest==7.4.3
-        echo pytest-asyncio==0.21.1
-        echo requests==2.31.0
-        echo Pillow==10.1.0
+    echo fastapi
+    echo uvicorn
+    echo pydantic
+    echo google-genai
+    echo python-multipart
+    echo python-dotenv
+    echo Pillow
+    echo httpx
     ) > backend\requirements.txt
 )
 
@@ -299,8 +223,7 @@ if not exist "backend\main.py" (
         echo     return {
         echo         "game_name": "Navigate the Slip",
         echo         "has_gemini_key": bool^(os.getenv^("GEMINI_API_KEY"^)^),
-        echo         "has_supabase_url": bool^(os.getenv^("SUPABASE_URL"^)^),
-        echo         "has_supabase_key": bool^(os.getenv^("SUPABASE_KEY"^)^)
+    echo         "has_gemini_key": bool^(os.getenv^("GEMINI_API_KEY"^)^)
         echo     }
         echo.
         echo if __name__ == "__main__":
