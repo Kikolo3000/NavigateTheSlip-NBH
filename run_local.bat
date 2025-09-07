@@ -9,22 +9,24 @@ echo Usage: run_local.bat [--install] [--port=8000] [--venv] [--no-reload]
 echo.
 
 REM ----------------------------
-REM Parse arguments
+REM Parse arguments (SHIFT-based for reliability)
 REM ----------------------------
 set "DO_INSTALL=0"
 set "PORT=8000"
 set "USE_VENV=0"
 set "RELOAD=1"
 set "DEBUG_ENV=0"
-for %%A in (%*) do (
-    if /I "%%~A"=="--install" set "DO_INSTALL=1"
-    if /I "%%~A"=="--venv" set "USE_VENV=1"
-    if /I "%%~A"=="--no-reload" set "RELOAD=0"
-    if /I "%%~A"=="--debug-env" set "DEBUG_ENV=1"
-    echo %%~A | findstr /I /B /C:"--port=" >nul 2>&1 && (
-         for /f "tokens=2 delims==" %%P in ("%%~A") do set "PORT=%%P"
-    )
-)
+
+:parse_args
+if "%~1"=="" goto args_done
+if /I "%~1"=="--install"    (set "DO_INSTALL=1" & shift & goto parse_args)
+if /I "%~1"=="--venv"       (set "USE_VENV=1" & shift & goto parse_args)
+if /I "%~1"=="--no-reload"  (set "RELOAD=0" & shift & goto parse_args)
+if /I "%~1"=="--debug-env"  (set "DEBUG_ENV=1" & shift & goto parse_args)
+echo %~1|findstr /I /B /C:"--port=" >nul && (for /f "tokens=2 delims==" %%P in ("%~1") do set "PORT=%%P" & shift & goto parse_args)
+shift
+goto parse_args
+:args_done
 
 REM ----------------------------
 REM Pre-flight checks
@@ -55,19 +57,10 @@ if not exist .env (
 )
 
 set "GEMINI_API_KEY="
-REM Robust parse: ignore comments and blank lines, take last occurrence
-for /f "usebackq delims=" %%L in (".env") do (
-    set "LINE=%%L"
-    if defined LINE if not "!LINE:~0,1!"=="#" (
-      for /f "tokens=1* delims==" %%K in ("!LINE!") do (
-          if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L"
-         )
-    )
+for /f "tokens=1* delims==" %%K in ('findstr /I "^GEMINI_API_KEY=" .env') do (
+    if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L"
 )
-REM Extract value (strip key= prefix if still present)
-if defined GEMINI_API_KEY if /I "!GEMINI_API_KEY:~0,15!"=="GEMINI_API_KEY=" set "GEMINI_API_KEY=!GEMINI_API_KEY:~15!"
-
-REM Trim surrounding quotes if user added them
+REM Trim quotes
 if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~0,1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~1!"
 if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~-1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~0,-1!"
 
