@@ -17,13 +17,13 @@ from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 
-from models import (
+from .models import (
     StartGameRequest, StartGameResponse, SubmitTopicRequest, SubmitTopicResponse,
     GuessRequest, GuessResponse, GameStatusResponse, ImagesResponse,
     ErrorResponse, GameStatus, PlayerImage
 )
-from game_logic import GameLogic, calculate_estimated_time
-from prompts import validate_topic
+from .game_logic import GameLogic, calculate_estimated_time
+from .prompts import validate_topic
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)

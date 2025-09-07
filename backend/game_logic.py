@@ -10,18 +10,18 @@ import random
 from io import BytesIO
 from typing import Any, Dict, List, Optional, Tuple
 
-from gemini_client import \
+from .gemini_client import \
     gemini_client  # use multi-modal analysis for subsequent players
 from google import genai
 from google.genai import types
-from models import (AIResponse, GameStatus, ImageGenerationRequest,
-                    PlayerImage, PromptContext, RoomConfig)
+from .models import (AIResponse, GameStatus, ImageGenerationRequest,
+                     PlayerImage, PromptContext, RoomConfig)
 from PIL import Image
-from prompts import \
+from .prompts import \
     describe_images_for_analysis  # still used elsewhere potentially
-from prompts import get_analysis_prompt  # legacy path (kept for fallback)
-from prompts import (DRAWING_STYLES, get_first_player_prompt,
-                     get_generation_prompt)
+from .prompts import get_analysis_prompt  # legacy path (kept for fallback)
+from .prompts import (DRAWING_STYLES, get_first_player_prompt,
+                      get_generation_prompt)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

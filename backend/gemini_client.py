@@ -11,7 +11,7 @@ import os
 from typing import Any, Dict, List, Optional
 
 from google import genai
-from prompts import describe_images_for_analysis, get_analysis_prompt
+from .prompts import describe_images_for_analysis, get_analysis_prompt
 
 logger = logging.getLogger(__name__)
 
