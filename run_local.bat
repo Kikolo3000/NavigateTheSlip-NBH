@@ -15,10 +15,12 @@ set "DO_INSTALL=0"
 set "PORT=8000"
 set "USE_VENV=0"
 set "RELOAD=1"
+set "DEBUG_ENV=0"
 for %%A in (%*) do (
     if /I "%%~A"=="--install" set "DO_INSTALL=1"
     if /I "%%~A"=="--venv" set "USE_VENV=1"
     if /I "%%~A"=="--no-reload" set "RELOAD=0"
+    if /I "%%~A"=="--debug-env" set "DEBUG_ENV=1"
     echo %%~A | findstr /I /B /C:"--port=" >nul 2>&1 && (
          for /f "tokens=2 delims==" %%P in ("%%~A") do set "PORT=%%P"
     )
@@ -53,13 +55,32 @@ if not exist .env (
 )
 
 set "GEMINI_API_KEY="
-for /f "usebackq tokens=1* delims==" %%V in (".env") do if /I "%%V"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%W"
+REM Robust parse: ignore comments and blank lines, take last occurrence
+for /f "usebackq delims=" %%L in (".env") do (
+    set "LINE=%%L"
+    if defined LINE if not "!LINE:~0,1!"=="#" (
+         for /f "tokens=1* delims==" %%K in ("!LINE!") do (
+                if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L" & set "GEMINI_API_KEY=%%L" & set "GEMINI_API_KEY=%%L"
+         )
+    )
+)
+REM Extract value (strip key= prefix if still present)
+if defined GEMINI_API_KEY if /I "!GEMINI_API_KEY:~0,14!"=="GEMINI_API_KEY" set "GEMINI_API_KEY=!GEMINI_API_KEY:~15!"
+
+REM Trim surrounding quotes if user added them
+if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~0,1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~1!"
+if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~-1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~0,-1!"
+
 if not defined GEMINI_API_KEY (
     echo [WARN ] GEMINI_API_KEY not set. AI generation will fallback.
 ) else if /I "!GEMINI_API_KEY:~0,5!"=="your_" (
     echo [WARN ] GEMINI_API_KEY placeholder detected - set a real key for full features.
 ) else (
     echo [INFO ] GEMINI_API_KEY detected.
+)
+if !DEBUG_ENV!==1 if defined GEMINI_API_KEY (
+    set "_MASKED=!GEMINI_API_KEY:~0,6!********"
+    echo [DEBUG] GEMINI_API_KEY value (masked): !_MASKED!
 )
 
 REM ----------------------------
