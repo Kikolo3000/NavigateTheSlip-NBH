@@ -1,63 +1,130 @@
 @echo off
-setlocal
+setlocal ENABLEDELAYEDEXPANSION
 
-REM Navigate the Slip - Simple Local Runner
 echo ========================================
-echo   Navigate the Slip - Local Setup
+echo   Navigate the Slip - Local Runner
 echo ========================================
+echo.
+echo Usage: run_local.bat [--install] [--port=8000] [--venv] [--no-reload]
+echo.
 
-REM Usage: run_local.bat [--install] [--port 8000]
+REM ----------------------------
+REM Parse arguments
+REM ----------------------------
 set "DO_INSTALL=0"
 set "PORT=8000"
+set "USE_VENV=0"
+set "RELOAD=1"
 for %%A in (%*) do (
-    if /I "%%A"=="--install" set "DO_INSTALL=1"
-    for /f "tokens=1,2 delims==" %%K in ("%%A") do if /I "%%K"=="--port" set "PORT=%%L"
+    if /I "%%~A"=="--install" set "DO_INSTALL=1"
+    if /I "%%~A"=="--venv" set "USE_VENV=1"
+    if /I "%%~A"=="--no-reload" set "RELOAD=0"
+    echo %%~A | findstr /I /B /C:"--port=" >nul 2>&1 && (
+         for /f "tokens=2 delims==" %%P in ("%%~A") do set "PORT=%%P"
+    )
 )
 
-if not exist backend (echo Error: backend directory missing & exit /b 1)
-if not exist frontend (echo Warning: frontend directory missing - continuing)
+REM ----------------------------
+REM Pre-flight checks
+REM ----------------------------
+if not exist backend (echo [ERROR] backend directory missing & exit /b 1)
+if not exist frontend (echo [WARN ] frontend directory missing - continuing)
 
-where python >nul 2>&1 || (echo Error: Python not found & exit /b 1)
+where python >nul 2>&1 || (echo [ERROR] Python not found in PATH & exit /b 1)
 
+REM ----------------------------
+REM Virtual environment (optional)
+REM ----------------------------
+if %USE_VENV%==1 (
+    if not exist .venv (
+         echo [INFO ] Creating virtual environment .venv
+         python -m venv .venv || (echo [ERROR] Failed creating venv & exit /b 1)
+    )
+    call .venv\Scripts\activate.bat || (echo [ERROR] Failed activating venv & exit /b 1)
+    echo [INFO ] Using virtual environment .venv
+)
+
+REM ----------------------------
+REM .env handling
+REM ----------------------------
 if not exist .env (
-    echo Creating .env template (edit GEMINI_API_KEY before real use)...
+    echo [INFO ] Creating .env template (edit GEMINI_API_KEY before real use)
     (echo GEMINI_API_KEY=your_gemini_api_key_here)> .env
 )
 
 set "GEMINI_API_KEY="
-for /f "usebackq tokens=1* delims==" %%A in (".env") do if /I "%%A"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%B"
+for /f "usebackq tokens=1* delims==" %%V in (".env") do if /I "%%V"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%W"
 if not defined GEMINI_API_KEY (
-    echo Warning: GEMINI_API_KEY not set. Some features may fail.
-) else if /I "%GEMINI_API_KEY:~0,5%"=="your_" (
-    echo Warning: GEMINI_API_KEY placeholder detected. Set a real key for image generation.
+    echo [WARN ] GEMINI_API_KEY not set. AI generation will fallback.
+) else if /I "!GEMINI_API_KEY:~0,5!"=="your_" (
+    echo [WARN ] GEMINI_API_KEY placeholder detected - set a real key for full features.
 ) else (
-    echo GEMINI_API_KEY loaded.
+    echo [INFO ] GEMINI_API_KEY detected.
 )
 
+REM ----------------------------
+REM Dependency installation
+REM ----------------------------
 if %DO_INSTALL%==1 (
     if not exist backend\requirements.txt (
-        echo backend\requirements.txt missing. Creating minimal list...
-        echo fastapi> backend\requirements.txt
-        echo uvicorn>> backend\requirements.txt
-        echo pydantic>> backend\requirements.txt
-        echo google-genai>> backend\requirements.txt
-        echo python-multipart>> backend\requirements.txt
-        echo python-dotenv>> backend\requirements.txt
-        echo Pillow>> backend\requirements.txt
-        echo httpx>> backend\requirements.txt
+        echo [INFO ] Creating minimal backend\requirements.txt
+        > backend\requirements.txt echo fastapi
+        >> backend\requirements.txt echo uvicorn
+        >> backend\requirements.txt echo pydantic
+        >> backend\requirements.txt echo google-genai
+        >> backend\requirements.txt echo python-multipart
+        >> backend\requirements.txt echo python-dotenv
+        >> backend\requirements.txt echo Pillow
+        >> backend\requirements.txt echo httpx
     )
-    echo Installing dependencies...
-    python -m pip install -r backend\requirements.txt || (echo Install failed & exit /b 1)
+    echo [INFO ] Installing dependencies...
+    python -m pip install --upgrade pip >nul 2>&1
+    python -m pip install -r backend\requirements.txt || (echo [ERROR] Dependency install failed & exit /b 1)
 )
 
-if not exist backend\main.py (
-    echo Error: backend\main.py not found. Ensure backend code is present.
+REM Quick import check (silent) to catch missing deps early
+python - <<EOF >nul 2>&1
+try:
+ import fastapi, uvicorn, google.genai  # type: ignore
+except Exception as e:
+ import sys; sys.exit(1)
+EOF
+if errorlevel 1 (
+    echo [ERROR] Required dependencies missing. Re-run with --install
     exit /b 1
 )
 
-echo Starting server on port %PORT% (Ctrl+C to stop)...
-python -m uvicorn backend.main:app --host 0.0.0.0 --port %PORT% --reload
+if not exist backend\main.py (
+    echo [ERROR] backend\main.py not found.
+    exit /b 1
+)
 
-echo Server stopped.
+REM ----------------------------
+REM Launch server
+REM ----------------------------
+set "UVICORN_CMD=python -m uvicorn backend.main:app --host 0.0.0.0 --port %PORT%"
+if %RELOAD%==1 set "UVICORN_CMD=!UVICORN_CMD! --reload"
+
+echo [INFO ] Starting server on http://localhost:%PORT%  (Ctrl+C to stop)
+echo [INFO ] Reload=%RELOAD%  Install=%DO_INSTALL%  Venv=%USE_VENV%
+echo.
+%UVICORN_CMD%
+set EXIT_CODE=%ERRORLEVEL%
+
+if not %EXIT_CODE%==0 (
+    echo.
+    echo [ERROR] Uvicorn exited with code %EXIT_CODE%
+    echo         Common causes:
+    echo          * Invalid or missing GEMINI_API_KEY (non-fatal, should not crash)
+    echo          * Syntax error introduced in backend code
+    echo          * Port %PORT% already in use
+    echo.
+    echo Tips:
+    echo   run_local.bat --install --port=%PORT%
+    echo   run_local.bat --port=8001
+)
+
+echo.
+echo [INFO ] Server stopped.
 endlocal
 exit /b 0
