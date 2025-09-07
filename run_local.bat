@@ -9,24 +9,20 @@ echo Usage: run_local.bat [--install] [--port=8000] [--venv] [--no-reload]
 echo.
 
 REM ----------------------------
-REM Parse arguments (SHIFT-based for reliability)
+REM Parse arguments (simple loop)
 REM ----------------------------
 set "DO_INSTALL=0"
 set "PORT=8000"
 set "USE_VENV=0"
 set "RELOAD=1"
 set "DEBUG_ENV=0"
-
-:parse_args
-if "%~1"=="" goto args_done
-if /I "%~1"=="--install"    (set "DO_INSTALL=1" & shift & goto parse_args)
-if /I "%~1"=="--venv"       (set "USE_VENV=1" & shift & goto parse_args)
-if /I "%~1"=="--no-reload"  (set "RELOAD=0" & shift & goto parse_args)
-if /I "%~1"=="--debug-env"  (set "DEBUG_ENV=1" & shift & goto parse_args)
-echo %~1|findstr /I /B /C:"--port=" >nul && (for /f "tokens=2 delims==" %%P in ("%~1") do set "PORT=%%P" & shift & goto parse_args)
-shift
-goto parse_args
-:args_done
+for %%A in (%*) do (
+    if /I "%%~A"=="--install" set "DO_INSTALL=1"
+    if /I "%%~A"=="--venv" set "USE_VENV=1"
+    if /I "%%~A"=="--no-reload" set "RELOAD=0"
+    if /I "%%~A"=="--debug-env" set "DEBUG_ENV=1"
+    echo %%~A | findstr /I /B /C:"--port=" >nul 2>&1 && for /f "tokens=2 delims==" %%P in ("%%~A") do set "PORT=%%P"
+)
 
 REM ----------------------------
 REM Pre-flight checks
