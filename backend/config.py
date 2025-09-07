@@ -1,152 +1,67 @@
-"""
-Configuration module for Navigate the Slip game.
-Handles environment variables and application settings.
-"""
+"""Simplified configuration (removed pydantic BaseSettings dependency)."""
 
+from __future__ import annotations
 import os
-from typing import List, Optional
-from pydantic import BaseSettings, Field
 import logging
+from dataclasses import dataclass, field
+from typing import List
 
-class Settings(BaseSettings):
-    """Application settings loaded from environment variables.
-    Supabase settings removed; game currently uses in-memory storage.
-    """
-    
-    # API Configuration
-    gemini_api_key: str = Field(..., env='GEMINI_API_KEY')
-    
-    # Application Configuration
-    debug: bool = Field(default=False, env='DEBUG')
-    log_level: str = Field(default="INFO", env='LOG_LEVEL')
-    cors_origins: List[str] = Field(
-        default=["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:8080"],
-        env='CORS_ORIGINS'
-    )
-    
-    # Rate Limiting
-    max_api_requests_per_day: int = Field(default=100, env='MAX_API_REQUESTS_PER_DAY')
-    rate_limit_time_window: int = Field(default=86400, env='RATE_LIMIT_TIME_WINDOW')  # 24 hours
-    
-    # Legacy DB settings removed (Supabase). Placeholder kept for future persistence layer.
-    
-    # Session Configuration
-    session_cleanup_hours: int = Field(default=24, env='SESSION_CLEANUP_HOURS')
-    max_concurrent_sessions: int = Field(default=100, env='MAX_CONCURRENT_SESSIONS')
-    
-    # Server Configuration
-    host: str = Field(default="127.0.0.1", env='HOST')
-    port: int = Field(default=8000, env='PORT')
-    reload_on_change: bool = Field(default=True, env='RELOAD_ON_CHANGE')
-    
-    # Logging Configuration
-    log_format: str = Field(
-        default="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        env='LOG_FORMAT'
-    )
-    log_file: Optional[str] = Field(default=None, env='LOG_FILE')
-    
-    # Optional Features
-    sentry_dsn: Optional[str] = Field(default=None, env='SENTRY_DSN')
-    enable_metrics: bool = Field(default=False, env='ENABLE_METRICS')
-    metrics_port: int = Field(default=9090, env='METRICS_PORT')
-    
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
-        
-    def setup_logging(self):
-        """Configure application logging"""
-        # Convert string log level to logging constant
-        log_level_map = {
-            'DEBUG': logging.DEBUG,
-            'INFO': logging.INFO,
-            'WARNING': logging.WARNING,
-            'ERROR': logging.ERROR,
-            'CRITICAL': logging.CRITICAL
-        }
-        
-        level = log_level_map.get(self.log_level.upper(), logging.INFO)
-        
-        # Configure root logger
-        logging.basicConfig(
-            level=level,
-            format=self.log_format,
-            handlers=[]
-        )
-        
-        # Add console handler
-        console_handler = logging.StreamHandler()
-        console_handler.setLevel(level)
-        console_formatter = logging.Formatter(self.log_format)
-        console_handler.setFormatter(console_formatter)
-        
-        # Add file handler if specified
-        handlers = [console_handler]
-        if self.log_file:
-            # Ensure log directory exists
-            os.makedirs(os.path.dirname(self.log_file), exist_ok=True)
-            file_handler = logging.FileHandler(self.log_file)
-            file_handler.setLevel(level)
-            file_handler.setFormatter(console_formatter)
-            handlers.append(file_handler)
-        
-        # Configure root logger
-        root_logger = logging.getLogger()
-        root_logger.handlers = handlers
-        root_logger.setLevel(level)
-        
-        # Set specific loggers
-        logging.getLogger("uvicorn").setLevel(level)
-        logging.getLogger("fastapi").setLevel(level)
-        
-        return root_logger
-    
-    def setup_sentry(self):
-        """Configure Sentry error tracking if DSN is provided"""
+
+def _get_list(name: str, default: List[str]) -> List[str]:
+    raw = os.getenv(name)
+    if not raw:
+        return default
+    return [p.strip() for p in raw.split(',') if p.strip()]
+
+
+@dataclass
+class Settings:
+    gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    debug: bool = field(default_factory=lambda: os.getenv("DEBUG", "false").lower() == "true")
+    log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO"))
+    cors_origins: List[str] = field(default_factory=lambda: _get_list("CORS_ORIGINS", [
+        "http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:8080"
+    ]))
+    max_api_requests_per_day: int = field(default_factory=lambda: int(os.getenv("MAX_API_REQUESTS_PER_DAY", "100")))
+    rate_limit_time_window: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_TIME_WINDOW", "86400")))
+    session_cleanup_hours: int = field(default_factory=lambda: int(os.getenv("SESSION_CLEANUP_HOURS", "24")))
+    max_concurrent_sessions: int = field(default_factory=lambda: int(os.getenv("MAX_CONCURRENT_SESSIONS", "100")))
+    host: str = field(default_factory=lambda: os.getenv("HOST", "127.0.0.1"))
+    port: int = field(default_factory=lambda: int(os.getenv("PORT", "8000")))
+    reload_on_change: bool = field(default_factory=lambda: os.getenv("RELOAD_ON_CHANGE", "true").lower() == "true")
+    log_format: str = field(default_factory=lambda: os.getenv("LOG_FORMAT", "%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
+    log_file: str | None = field(default_factory=lambda: os.getenv("LOG_FILE"))
+    sentry_dsn: str | None = field(default_factory=lambda: os.getenv("SENTRY_DSN"))
+    enable_metrics: bool = field(default_factory=lambda: os.getenv("ENABLE_METRICS", "false").lower() == "true")
+    metrics_port: int = field(default_factory=lambda: int(os.getenv("METRICS_PORT", "9090")))
+
+    def validate_required_keys(self) -> None:
+        if not self.gemini_api_key:
+            raise ValueError("GEMINI_API_KEY is required")
+
+    def setup_logging(self) -> logging.Logger:
+        level = getattr(logging, self.log_level.upper(), logging.INFO)
+        logging.basicConfig(level=level, format=self.log_format)
+        return logging.getLogger("navigate_the_slip")
+
+    def setup_sentry(self) -> None:
         if self.sentry_dsn:
             try:
-                import sentry_sdk
-                from sentry_sdk.integrations.fastapi import FastApiIntegration
-                from sentry_sdk.integrations.logging import LoggingIntegration
-                
-                sentry_logging = LoggingIntegration(
-                    level=logging.INFO,  # Capture info and above as breadcrumbs
-                    event_level=logging.ERROR  # Send errors as events
-                )
-                
-                sentry_sdk.init(
-                    dsn=self.sentry_dsn,
-                    integrations=[
-                        FastApiIntegration(auto_enable=True),
-                        sentry_logging,
-                    ],
-                    traces_sample_rate=1.0 if self.debug else 0.1,
-                    debug=self.debug,
-                )
-                logging.info("Sentry error tracking initialized")
-            except ImportError:
-                logging.warning("Sentry SDK not available, error tracking disabled")
-    
+                import sentry_sdk  # type: ignore
+                sentry_sdk.init(dsn=self.sentry_dsn, traces_sample_rate=0.1)
+                logging.getLogger(__name__).info("Sentry initialized")
+            except Exception:
+                logging.getLogger(__name__).warning("Sentry not initialized (missing dependency)")
+
     @property
     def is_production(self) -> bool:
-        """Check if running in production mode"""
         return not self.debug
-    
-    def validate_required_keys(self) -> bool:
-        """Validate required API keys (currently only Gemini)."""
-        if not self.gemini_api_key:
-            raise ValueError("Missing required environment variable: GEMINI_API_KEY")
-        return True
 
-# Create global settings instance
+
+settings = Settings()
 try:
-    settings = Settings()
     settings.validate_required_keys()
-    logger = settings.setup_logging()
-    settings.setup_sentry()
 except Exception as e:
-    # Fallback logging if settings fail
-    logging.basicConfig(level=logging.ERROR)
-    logging.error(f"Failed to load settings: {e}")
-    raise
+    logging.basicConfig(level=logging.WARNING)
+    logging.warning(f"Configuration warning: {e}")
+logger = settings.setup_logging()
