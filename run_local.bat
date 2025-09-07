@@ -5,25 +5,31 @@ echo ========================================
 echo   Navigate the Slip - Local Runner
 echo ========================================
 echo.
-echo Usage: run_local.bat [--install] [--port=8000] [--venv] [--no-reload]
+echo Usage: run_local.bat [--install] [--port=8000] [--venv] [--no-reload] [--debug-env]
 echo.
 
 REM ----------------------------
-REM Parse arguments (simple loop)
+REM Defaults
 REM ----------------------------
 set "DO_INSTALL=0"
 set "PORT=8000"
 set "USE_VENV=0"
 set "RELOAD=1"
 set "DEBUG_ENV=0"
-for %%A in (%*) do (
-    set "ARG=%%~A"
-    if /I "!ARG!"=="--install" set "DO_INSTALL=1"
-    if /I "!ARG!"=="--venv" set "USE_VENV=1"
-    if /I "!ARG!"=="--no-reload" set "RELOAD=0"
-    if /I "!ARG!"=="--debug-env" set "DEBUG_ENV=1"
-    if /I "!ARG:~0,7!"=="--port=" set "PORT=!ARG:~7!"
-)
+
+REM ----------------------------
+REM Argument parsing (SHIFT loop)
+REM ----------------------------
+:parse_args
+if "%~1"=="" goto args_done
+if /I "%~1"=="--install"    (set "DO_INSTALL=1" & shift & goto parse_args)
+if /I "%~1"=="--venv"       (set "USE_VENV=1" & shift & goto parse_args)
+if /I "%~1"=="--no-reload"  (set "RELOAD=0" & shift & goto parse_args)
+if /I "%~1"=="--debug-env"  (set "DEBUG_ENV=1" & shift & goto parse_args)
+echo %~1|findstr /I /B "--port=" >nul && (for /f "tokens=2 delims==" %%P in ("%~1") do set "PORT=%%P" & shift & goto parse_args)
+shift
+goto parse_args
+:args_done
 
 REM ----------------------------
 REM Pre-flight checks
@@ -54,10 +60,10 @@ if not exist .env (
 )
 
 set "GEMINI_API_KEY="
-for /f "tokens=1* delims==" %%K in ('findstr /I "^GEMINI_API_KEY=" .env') do (
+for /f "usebackq tokens=1,2 delims==" %%K in (".env") do (
     if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L"
 )
-REM Trim quotes
+REM Remove surrounding quotes if present
 if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~0,1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~1!"
 if defined GEMINI_API_KEY if "!GEMINI_API_KEY:~-1!"=="\"" set "GEMINI_API_KEY=!GEMINI_API_KEY:~0,-1!"
 
@@ -108,11 +114,11 @@ if not exist backend\main.py (
 REM ----------------------------
 REM Launch server
 REM ----------------------------
-set "UVICORN_CMD=python -m uvicorn backend.main:app --host 0.0.0.0 --port !PORT!"
-if !RELOAD!==1 set "UVICORN_CMD=!UVICORN_CMD! --reload"
+set "UVICORN_CMD=python -m uvicorn backend.main:app --host 0.0.0.0 --port %PORT%"
+if %RELOAD%==1 set "UVICORN_CMD=%UVICORN_CMD% --reload"
 
-echo [INFO ] Starting server on http://localhost:!PORT!  (Ctrl+C to stop)
-echo [INFO ] Reload=!RELOAD!  Install=!DO_INSTALL!  Venv=!USE_VENV!
+echo [INFO ] Starting server on http://localhost:%PORT%  (Ctrl+C to stop)
+echo [INFO ] Reload=%RELOAD%  Install=%DO_INSTALL%  Venv=%USE_VENV%  Port=%PORT%
 echo.
 %UVICORN_CMD%
 set EXIT_CODE=%ERRORLEVEL%
@@ -123,10 +129,10 @@ if not %EXIT_CODE%==0 (
     echo         Common causes:
     echo          * Invalid or missing GEMINI_API_KEY (non-fatal, should not crash)
     echo          * Syntax error introduced in backend code
-    echo          * Port !PORT! already in use
+    echo          * Port %PORT% already in use
     echo.
     echo Tips:
-    echo   run_local.bat --install --port=!PORT!
+    echo   run_local.bat --install --port=%PORT%
     echo   run_local.bat --port=8001
 )
 
