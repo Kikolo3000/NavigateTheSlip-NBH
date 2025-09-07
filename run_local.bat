@@ -7,87 +7,78 @@ echo ========================================
 echo.
 echo Usage: run_local.bat [--install] [--port=8000] [--venv] [--no-reload] [--debug-env]
 echo.
+@echo off
+setlocal ENABLEDELAYEDEXPANSION
 
-REM Defaults
-set "DO_INSTALL=0"
-set "PORT=8000"
-set "USE_VENV=0"
-set "RELOAD=1"
-set "DEBUG_ENV=0"
+REM ================= Banner =================
+echo ========================================
+echo   Navigate the Slip - Local Runner
+echo ========================================
+echo Usage: run_local.bat [--install] [--port=8000] [--venv] [--no-reload] [--debug-env]
+echo.
 
-REM Argument parsing (shift loop)
-:parse_args
+REM ============== Defaults ==================
+set DO_INSTALL=0
+set PORT=8000
+set USE_VENV=0
+set RELOAD=1
+set DEBUG_ENV=0
+
+REM ============== Arg Parsing ===============
+:arg_loop
 if "%~1"=="" goto args_done
-set "ARG=%~1"
-if /I "%ARG%"=="--install"   (set DO_INSTALL=1 & shift & goto parse_args)
-if /I "%ARG%"=="--venv"      (set USE_VENV=1 & shift & goto parse_args)
-if /I "%ARG%"=="--no-reload" (set RELOAD=0 & shift & goto parse_args)
-if /I "%ARG%"=="--debug-env" (set DEBUG_ENV=1 & shift & goto parse_args)
-REM Port flag
-set "PFX=%ARG:~0,7%"
-if /I "%PFX%"=="--port=" (
-    set "PORT=%ARG:~7%"
-    shift
-    goto parse_args
-)
+if /I "%~1"=="--install"   (set DO_INSTALL=1 & shift & goto arg_loop)
+if /I "%~1"=="--venv"      (set USE_VENV=1 & shift & goto arg_loop)
+if /I "%~1"=="--no-reload" (set RELOAD=0 & shift & goto arg_loop)
+if /I "%~1"=="--debug-env" (set DEBUG_ENV=1 & shift & goto arg_loop)
+if /I "%~1:~0,7%"=="--port=" (set PORT=%~1:~7% & shift & goto arg_loop)
 shift
-goto parse_args
+goto arg_loop
 :args_done
 
-REM ----------------------------
-REM Pre-flight checks
-REM ----------------------------
+REM ============== Pre-flight =================
 if not exist backend (echo [ERROR] backend directory missing & exit /b 1)
-if not exist frontend (echo [WARN ] frontend directory missing - continuing)
+where python >nul 2>&1 || (echo [ERROR] Python not found & exit /b 1)
 
-where python >nul 2>&1 || (echo [ERROR] Python not found in PATH & exit /b 1)
-
-REM ----------------------------
-REM Virtual environment (optional)
-REM ----------------------------
+REM ============== Optional Venv ==============
 if %USE_VENV%==1 (
     if not exist .venv (
-         echo [INFO ] Creating virtual environment .venv
-         python -m venv .venv || (echo [ERROR] Failed creating venv & exit /b 1)
+        echo [INFO ] Creating venv .venv
+        python -m venv .venv || (echo [ERROR] Failed creating venv & exit /b 1)
     )
     call .venv\Scripts\activate.bat || (echo [ERROR] Failed activating venv & exit /b 1)
-    echo [INFO ] Using virtual environment .venv
+    echo [INFO ] Using virtual environment
 )
 
-REM ----------------------------
-REM .env handling
-REM ----------------------------
+REM ============== .env & Key =================
 if not exist .env (
-    echo [INFO ] Creating .env template (edit GEMINI_API_KEY before real use)
+    echo [INFO ] Creating .env template
     (echo GEMINI_API_KEY=your_gemini_api_key_here)> .env
 )
-
-set "GEMINI_API_KEY="
-for /f "usebackq eol=# tokens=1,* delims==" %%K in (".env") do (
-    if /I "%%K"=="GEMINI_API_KEY" set "GEMINI_API_KEY=%%L"
+set GEMINI_API_KEY=
+for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do (
+    if /I "%%A"=="GEMINI_API_KEY" set GEMINI_API_KEY=%%B
 )
 REM Strip quotes
-if defined GEMINI_API_KEY if "%GEMINI_API_KEY:~0,1%"=="\"" set "GEMINI_API_KEY=%GEMINI_API_KEY:~1%"
-if defined GEMINI_API_KEY if "%GEMINI_API_KEY:~-1%"=="\"" set "GEMINI_API_KEY=%GEMINI_API_KEY:~0,-1%"
+if defined GEMINI_API_KEY if "%GEMINI_API_KEY:~0,1%"=="\"" set GEMINI_API_KEY=%GEMINI_API_KEY:~1%
+if defined GEMINI_API_KEY if "%GEMINI_API_KEY:~-1%"=="\"" set GEMINI_API_KEY=%GEMINI_API_KEY:~0,-1%
 
 if not defined GEMINI_API_KEY (
-    echo [WARN ] GEMINI_API_KEY not set. AI generation will fallback.
+    echo [WARN ] GEMINI_API_KEY not set (fallback mode)
 ) else if /I "%GEMINI_API_KEY:~0,5%"=="your_" (
-    echo [WARN ] GEMINI_API_KEY placeholder detected - set a real key for full features.
+    echo [WARN ] GEMINI_API_KEY placeholder detected
 ) else (
-    echo [INFO ] GEMINI_API_KEY detected.
+    echo [INFO ] GEMINI_API_KEY detected
 )
 if %DEBUG_ENV%==1 if defined GEMINI_API_KEY (
-    set "_MASKED=%GEMINI_API_KEY:~0,8%********"
-    echo [DEBUG] GEMINI_API_KEY (masked): %_MASKED%
+    set MASK=%GEMINI_API_KEY:~0,8%********
+    echo [DEBUG] GEMINI_API_KEY=%MASK%
 )
 
-REM ----------------------------
-REM Dependency installation
-REM ----------------------------
+REM ============== Install Deps ===============
 if %DO_INSTALL%==1 (
     if not exist backend\requirements.txt (
-        echo [INFO ] Creating minimal backend\requirements.txt
+        echo [INFO ] Creating backend\requirements.txt
         > backend\requirements.txt echo fastapi
         >> backend\requirements.txt echo uvicorn
         >> backend\requirements.txt echo pydantic
@@ -98,29 +89,28 @@ if %DO_INSTALL%==1 (
         >> backend\requirements.txt echo httpx
     )
     echo [INFO ] Installing dependencies...
-    python -m pip install --upgrade pip >nul 2>&1
-    python -m pip install -r backend\requirements.txt || (echo [ERROR] Dependency install failed & exit /b 1)
+    python -m pip install -r backend\requirements.txt || (echo [ERROR] Install failed & exit /b 1)
 )
 
-REM Quick import check (silent) to catch missing deps early
-python -c "import importlib,sys;mods=['fastapi','uvicorn','google.genai'];[importlib.import_module(m) for m in mods]" >nul 2>&1
-if errorlevel 1 (
-    echo [ERROR] Required dependencies missing. Re-run with --install
-    exit /b 1
+REM ============== Dependency Sanity ===========
+python -c "import fastapi,uvicorn,google.genai" >nul 2>&1 || (
+    echo [ERROR] Dependencies missing. Re-run with --install & exit /b 1
 )
 
-if not exist backend\main.py (
-    echo [ERROR] backend\main.py not found.
-    exit /b 1
-)
+if not exist backend\main.py (echo [ERROR] backend\main.py missing & exit /b 1)
 
-REM ----------------------------
-REM Launch server
-REM ----------------------------
-set "UVICORN_CMD=python -m uvicorn backend.main:app --host 0.0.0.0 --port %PORT%"
-if %RELOAD%==1 set "UVICORN_CMD=%UVICORN_CMD% --reload"
+REM ============== Launch ======================
+set CMD=python -m uvicorn backend.main:app --host 0.0.0.0 --port %PORT%
+if %RELOAD%==1 set CMD=%CMD% --reload
 
-echo [INFO ] Starting server on http://localhost:%PORT%  (Ctrl+C to stop)
+echo [INFO ] Port=%PORT% Reload=%RELOAD% Install=%DO_INSTALL% Venv=%USE_VENV%
+echo [INFO ] Starting server (Ctrl+C to stop)...
+%CMD%
+set EXIT_CODE=%ERRORLEVEL%
+if not %EXIT_CODE%==0 echo [ERROR] Uvicorn exited code %EXIT_CODE%
+echo [INFO ] Server stopped.
+endlocal
+exit /b 0
 echo [INFO ] Reload=%RELOAD%  Install=%DO_INSTALL%  Venv=%USE_VENV%  Port=%PORT%
 echo.
 %UVICORN_CMD%
