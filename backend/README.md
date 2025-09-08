@@ -14,7 +14,7 @@ A FastAPI backend for the Navigate the Slip spy detection game using Google Gemi
    ```bash
    # Copy environment template
    cp .env.example .env
-   
+
    # Edit .env and add your Gemini API key
    # Get your API key from: https://ai.google.dev/
    ```
@@ -87,7 +87,7 @@ curl -X POST http://localhost:8000/api/game/guess \
 
 ### Image Generation Process
 1. **First Player**: Direct prompt to Gemini Image API
-2. **Subsequent Players**: 
+2. **Subsequent Players**:
    - Analyze previous images with Gemini Flash (text)
    - Generate new image based on analysis with Gemini Image API
 

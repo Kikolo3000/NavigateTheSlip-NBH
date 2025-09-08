@@ -82,9 +82,6 @@ Only one key is required for the current in‑memory build:
 3. Click "Create API Key"
 4. Copy the generated key to your `.env` file
 
-#### Persistence
-Sessions and images live only in server memory. Restarting the process clears all sessions.
-
 ---
 
-Created with ::love:: for the Kaggle Nano Banana Hackathon by Kike Gutierrez
+Created with ❤️ for the Kaggle Nano Banana Hackathon by Kike Gutierrez
