@@ -25,26 +25,22 @@ In a top-secret research facility, scientists have developed Concentrated Potass
 
 #### Linux/macOS
 ```bash
-# Clone or download the project
-cd NavigateTheSlip
-
-# Make the script executable
 chmod +x run_local.sh
-
-# Run the local server
-./run_local.sh
+# First time (install deps)
+./run_local.sh --install
+# Custom port / disable reload
+./run_local.sh --port 8010 --no-reload
 ```
 
 #### Windows
 ```batch
-# Navigate to the project directory
-cd NavigateTheSlip
-
-# Run the local server
-run_local.bat
+REM First time (installs dependencies)
+run_local.bat --install
+REM Custom port / disable reload
+run_local.bat --port=8010 --no-reload
 ```
 
-### Option 2: Manual Setup
+### Option 2: Manual Setup (Fallback)
 
 1. **Install Dependencies**
    ```bash
@@ -70,8 +66,10 @@ run_local.bat
 
 ### Required Environment Variables
 
-| Variable | Description | Where to Get It |
-|----------|-------------|-----------------|
+Only one key is required for the current in‑memory build:
+
+| Variable | Description | Source |
+|----------|-------------|--------|
 | `GEMINI_API_KEY` | Google AI Gemini API key | [Google AI Studio](https://aistudio.google.com/app/apikey) |
 
 ### Getting API Keys
@@ -82,11 +80,11 @@ run_local.bat
 3. Click "Create API Key"
 4. Copy the generated key to your `.env` file
 
-#### (Optional) Future Persistence
-Currently the game uses in-memory session storage. A future version may document adding a database layer.
+#### Persistence
+Sessions and images live only in server memory. Restarting the process clears all sessions. Add a persistence layer if you need durability.
 
 ### Data Storage
-Sessions and generated images are stored in memory for this open-source release (no external DB required). Restarting the server clears active sessions.
+In‑memory only (no external database). Simplicity > durability for the OSS starter.
 
 ## 🧪 Testing
 
@@ -177,13 +175,9 @@ pip install -r backend/requirements.txt
 
 #### "Environment variable not set" errors
 ```bash
-# Check your .env file exists and has the correct format
 cat .env
-
-# Example .env content:
+# Expect exactly:
 GEMINI_API_KEY=AIzaSy...
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsIn...
 ```
 
 #### Port 8000 already in use
@@ -255,12 +249,16 @@ PYTHONPATH=. uvicorn main:app --log-level debug --reload
 
 ## 📋 Dependencies
 
-### Backend Dependencies
-- `fastapi` - Web framework
-- `uvicorn` - ASGI server
-- `python-dotenv` - Environment variable loading
-- `google-generativeai` - AI image generation
-- `pytest` - Testing framework
+### Backend Dependencies (core)
+- fastapi
+- uvicorn
+- pydantic
+- google-genai (Gemini SDK)
+- python-dotenv
+- python-multipart
+- Pillow
+- httpx
+- pytest (development / tests)
 
 ### System Requirements
 - Python 3.8 or later
@@ -298,6 +296,6 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🙏 Acknowledgments
 
-- Google Gemini AI for image generation
-- Supabase for database services
-- FastAPI for the excellent web framework
+- Google Gemini AI for generative capabilities
+- FastAPI & Uvicorn for the backend stack
+- Contributors improving the open-source game

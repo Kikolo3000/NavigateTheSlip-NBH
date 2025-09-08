@@ -32,10 +32,8 @@ set GEMINI_API_KEY=
 for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do if /I "%%A"=="GEMINI_API_KEY" set GEMINI_API_KEY=%%B
 if not defined GEMINI_API_KEY (
     echo [WARN ] GEMINI_API_KEY not set (fallback behavior)
-) else if /I "%GEMINI_API_KEY:~0,5%"=="your_" (
-    echo [WARN ] Placeholder GEMINI_API_KEY in use
 ) else (
-    echo [INFO ] GEMINI_API_KEY detected
+    echo [INFO ] GEMINI_API_KEY loaded
 )
 
 if %DO_INSTALL%==1 (
